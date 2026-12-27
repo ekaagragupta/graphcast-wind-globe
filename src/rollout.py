@@ -46,12 +46,13 @@ def main():
 
     t0 = time.time()
     predictions = rollout.chunked_prediction(
-        lambda rng, inp, tgt_tmpl, frc: predict_fn(rng, inp, tgt_tmpl, frc),
+        predict_fn,
         rng=jax.random.PRNGKey(0),
         inputs=inputs,
         targets_template=targets * np.nan,  # mask ground truth so model only sees 2 input steps
         forcings=forcings,
     )
+
     elapsed = time.time() - t0
     print(f"Rollout finished in {elapsed:.1f}s")
 
