@@ -2,7 +2,8 @@ import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-from matplotlib.animation import FuncAnimation, PillowWriter
+import shutil
+from matplotlib.animation import FFMpegWriter, FuncAnimation, PillowWriter
 import numpy as np
 import xarray as xr
 
@@ -125,9 +126,10 @@ def render_static_preview(lat, lon, u0, v0, out_path: Path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--steps", type=int, default=40)
-    parser.add_argument("--frames", type=int, default=90)
-    parser.add_argument("--particles", type=int, default=2500)
-    parser.add_argument("--trail", type=int, default=6)
+    parser.add_argument("--frames", type=int, default=120)
+    parser.add_argument("--mp4", action="store_true", help="Also export figures/wind_globe.mp4 (H.264)")
+    parser.add_argument("--particles", type=int, default=6000)
+    parser.add_argument("--trail", type=int, default=10)
     args = parser.parse_args()
 
     lat, lon, u_steps, v_steps = load_wind(args.steps)
@@ -252,8 +254,17 @@ def main():
     anim = FuncAnimation(fig, update, frames=args.frames, interval=60, blit=False)
     out_gif = FIG_DIR / "wind_globe.gif"
     anim.save(out_gif, writer=PillowWriter(fps=15))
-    plt.close(fig)
     print(f"Saved animated globe: {out_gif}")
+
+    if args.mp4:
+        if shutil.which("ffmpeg"):
+            out_mp4 = FIG_DIR / "wind_globe.mp4"
+            writer = FFMpegWriter(fps=24, codec="libx264", extra_args=["-pix_fmt", "yuv420p"])
+            anim.save(out_mp4, writer=writer)
+            print(f"Saved H.264 MP4: {out_mp4}")
+        else:
+            print("Skipping MP4 export: ffmpeg not found (install via: brew install ffmpeg)")
+    plt.close(fig)
 
 
 if __name__ == "__main__":
